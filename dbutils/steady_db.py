@@ -135,9 +135,7 @@ def connect(
     args, kwargs: the parameters that shall be passed to the creator
         function or the connection constructor of the DB-API 2 module
     """
-    return SteadyDBConnection(
-        creator, maxusage, setsession,
-        failures, ping, closeable, *args, **kwargs)
+    pass
 
 
 class SteadyDBConnection:
@@ -212,104 +210,15 @@ class SteadyDBConnection:
 
     def _create(self):
         """Create a new connection using the creator function."""
-        con = self._creator(*self._args, **self._kwargs)
-        try:
-            try:
-                if self._dbapi.connect != self._creator:
-                    raise AttributeError
-            except AttributeError:
-                # try finding the DB-API 2 module via the connection itself
-                try:
-                    mod = con.__module__
-                except AttributeError:
-                    mod = None
-                while mod:
-                    try:
-                        self._dbapi = sys.modules[mod]
-                        if not callable(self._dbapi.connect):
-                            raise AttributeError
-                    except (AttributeError, KeyError):
-                        pass
-                    else:
-                        break
-                    i = mod.rfind('.')
-                    mod = None if i < 0 else mod[:i]
-                else:
-                    try:
-                        mod = con.OperationalError.__module__
-                    except AttributeError:
-                        mod = None
-                    while mod:
-                        try:
-                            self._dbapi = sys.modules[mod]
-                            if not callable(self._dbapi.connect):
-                                raise AttributeError
-                        except (AttributeError, KeyError):
-                            pass
-                        else:
-                            break
-                        i = mod.rfind('.')
-                        mod = None if i < 0 else mod[:i]
-                    else:
-                        self._dbapi = None
-            if self._threadsafety is None:
-                try:
-                    self._threadsafety = self._dbapi.threadsafety
-                except AttributeError:
-                    with suppress(AttributeError):
-                        self._threadsafety = con.threadsafety
-            if self._failures is None:
-                try:
-                    self._failures = (
-                        self._dbapi.OperationalError,
-                        self._dbapi.InterfaceError,
-                        self._dbapi.InternalError)
-                except AttributeError:
-                    try:
-                        self._failures = (
-                            self._creator.OperationalError,
-                            self._creator.InterfaceError,
-                            self._creator.InternalError)
-                    except AttributeError:
-                        try:
-                            self._failures = (
-                                con.OperationalError,
-                                con.InterfaceError,
-                                con.InternalError)
-                        except AttributeError as error:
-                            raise AttributeError(
-                                "Could not determine failure exceptions"
-                                " (please set failures or creator.dbapi).",
-                            ) from error
-            if isinstance(self._failures, tuple):
-                self._failure = self._failures[0]
-            else:
-                self._failure = self._failures
-            self._setsession(con)
-        except Exception as error:
-            # the database module could not be determined
-            # or the session could not be prepared
-            with suppress(Exception):
-                con.close()  # close the connection first
-            raise error  # re-raise the original error again
-        return con
+        pass
 
     def _setsession(self, con=None):
         """Execute the SQL commands for session preparation."""
-        if con is None:
-            con = self._con
-        if self._setsession_sql:
-            cursor = con.cursor()
-            for sql in self._setsession_sql:
-                cursor.execute(sql)
-            cursor.close()
+        pass
 
     def _store(self, con):
         """Store a database connection for subsequent use."""
-        self._con = con
-        self._transaction = False
-        self._closed = False
-        self._usage = 0
+        pass
 
     def _close(self):
         """Close the tough connection.
@@ -317,20 +226,14 @@ class SteadyDBConnection:
         You can always close a tough connection with this method,
         and it will not complain if you close it more than once.
         """
-        if not self._closed:
-            with suppress(Exception):
-                self._con.close()
-            self._transaction = False
-            self._closed = True
+        pass
 
     def _reset(self, force=False):
         """Reset a tough connection.
 
         Rollback if forced or the connection was in a transaction.
         """
-        if not self._closed and (force or self._transaction):
-            with suppress(Exception):
-                self.rollback()
+        pass
 
     def _ping_check(self, ping=1, reconnect=True):
         """Check whether the connection is still alive using ping().
@@ -339,52 +242,15 @@ class SteadyDBConnection:
         parameter is set accordingly, the connection will be recreated
         unless the connection is currently inside a transaction.
         """
-        if ping & self._ping:
-            try:  # if possible, ping the connection
-                try:  # pass a reconnect=False flag if this is supported
-                    alive = self._con.ping(False)
-                except TypeError:  # the reconnect flag is not supported
-                    alive = self._con.ping()
-            except (AttributeError, IndexError, TypeError, ValueError):
-                self._ping = 0  # ping() is not available
-                alive = None
-                reconnect = False
-            except Exception:
-                alive = False
-            else:
-                if alive is None:
-                    alive = True
-                if alive:
-                    reconnect = False
-            if reconnect and not self._transaction:
-                try:  # try to reopen the connection
-                    con = self._create()
-                except Exception:  # noqa: S110
-                    pass
-                else:
-                    self._close()
-                    self._store(con)
-                    alive = True
-            return alive
-        return None
+        pass
 
     def dbapi(self):
         """Return the underlying DB-API 2 module of the connection."""
-        if self._dbapi is None:
-            raise AttributeError(
-                "Could not determine DB-API 2 module"
-                " (please set creator.dbapi).")
-        return self._dbapi
+        pass
 
     def threadsafety(self):
         """Return the thread safety level of the connection."""
-        if self._threadsafety is None:
-            if self._dbapi is None:
-                raise AttributeError(
-                    "Could not determine threadsafety"
-                    " (please set creator.dbapi or creator.threadsafety).")
-            return 0
-        return self._threadsafety
+        pass
 
     def close(self):
         """Close the tough connection.
@@ -396,10 +262,7 @@ class SteadyDBConnection:
         the closeable parameter to something false.  In this case,
         closing tough connections will be silently ignored.
         """
-        if self._closeable:
-            self._close()
-        elif self._transaction:
-            self._reset()
+        pass
 
     def begin(self, *args, **kwargs):
         """Indicate the beginning of a transaction.
@@ -410,103 +273,37 @@ class SteadyDBConnection:
         If the underlying driver supports this method, it will be called
         with the given parameters (e.g. for distributed transactions).
         """
-        self._transaction = True
-        try:
-            begin = self._con.begin
-        except AttributeError:
-            pass
-        else:
-            begin(*args, **kwargs)
+        pass
 
     def commit(self):
         """Commit any pending transaction."""
-        self._transaction = False
-        try:
-            self._con.commit()
-        except self._failures as error:  # cannot commit
-            try:  # try to reopen the connection
-                con = self._create()
-            except Exception:  # noqa: S110
-                pass
-            else:
-                self._close()
-                self._store(con)
-            raise error  # re-raise the original error
+        pass
 
     def rollback(self):
         """Rollback pending transaction."""
-        self._transaction = False
-        try:
-            self._con.rollback()
-        except self._failures as error:  # cannot rollback
-            try:  # try to reopen the connection
-                con = self._create()
-            except Exception:  # noqa: S110
-                pass
-            else:
-                self._close()
-                self._store(con)
-            raise error  # re-raise the original error
+        pass
 
     def cancel(self):
         """Cancel a long-running transaction.
 
         If the underlying driver supports this method, it will be called.
         """
-        self._transaction = False
-        try:
-            cancel = self._con.cancel
-        except AttributeError:
-            pass
-        else:
-            cancel()
+        pass
 
     def ping(self, *args, **kwargs):
         """Ping connection."""
-        return self._con.ping(*args, **kwargs)
+        pass
 
     def _cursor(self, *args, **kwargs):
         """Create a "tough" cursor.
 
         This is a hardened version of the method cursor().
         """
-        # The args and kwargs are not part of the standard,
-        # but some database modules seem to use these.
-        transaction = self._transaction
-        if not transaction:
-            self._ping_check(2)
-        try:
-            # check whether the connection has been used too often
-            if (self._maxusage and self._usage >= self._maxusage
-                    and not transaction):
-                raise self._failure
-            cursor = self._con.cursor(*args, **kwargs)  # try to get a cursor
-        except self._failures as error:  # error in getting cursor
-            try:  # try to reopen the connection
-                con = self._create()
-            except Exception:  # noqa: S110
-                pass
-            else:
-                try:  # and try one more time to get a cursor
-                    cursor = con.cursor(*args, **kwargs)
-                except Exception:  # noqa: S110
-                    pass
-                else:
-                    self._close()
-                    self._store(con)
-                    if transaction:
-                        raise error  # re-raise the original error again
-                    return cursor
-                with suppress(Exception):
-                    con.close()
-            if transaction:
-                self._transaction = False
-            raise error  # re-raise the original error again
-        return cursor
+        pass
 
     def cursor(self, *args, **kwargs):
         """Return a new Cursor Object using the connection."""
-        return SteadyDBCursor(self, *args, **kwargs)
+        pass
 
     def __del__(self):
         """Delete the steady connection."""
@@ -553,137 +350,30 @@ class SteadyDBCursor:
 
     def setinputsizes(self, sizes):
         """Store input sizes in case cursor needs to be reopened."""
-        self._inputsizes = sizes
+        pass
 
     def setoutputsize(self, size, column=None):
         """Store output sizes in case cursor needs to be reopened."""
-        self._outputsizes[column] = size
+        pass
 
     def _clearsizes(self):
         """Clear stored input and output sizes."""
-        self._inputsizes = []
-        self._outputsizes = {}
+        pass
 
     def _setsizes(self, cursor=None):
         """Set stored input and output sizes for cursor execution."""
-        if cursor is None:
-            cursor = self._cursor
-        if self._inputsizes:
-            cursor.setinputsizes(self._inputsizes)
-        for column, size in self._outputsizes.items():
-            if column is None:
-                cursor.setoutputsize(size)
-            else:
-                cursor.setoutputsize(size, column)
+        pass
 
     def close(self):
         """Close the tough cursor.
 
         It will not complain if you close it more than once.
         """
-        if not self._closed:
-            with suppress(Exception):
-                self._cursor.close()
-            self._closed = True
+        pass
 
     def _get_tough_method(self, name):
         """Return a "tough" version of the given cursor method."""
-        def tough_method(*args, **kwargs):
-            execute = name.startswith('execute')
-            con = self._con
-            transaction = con._transaction
-            if not transaction:
-                con._ping_check(4)
-            try:
-                # check whether the connection has been used too often
-                if (con._maxusage and con._usage >= con._maxusage
-                        and not transaction):
-                    raise con._failure
-                if execute:
-                    self._setsizes()
-                method = getattr(self._cursor, name)
-                result = method(*args, **kwargs)  # try to execute
-                if execute:
-                    self._clearsizes()
-            except con._failures as error:  # execution error
-                if not transaction:
-                    try:
-                        cursor2 = con._cursor(
-                            *self._args, **self._kwargs)  # open new cursor
-                    except Exception:  # noqa: S110
-                        pass
-                    else:
-                        try:  # and try one more time to execute
-                            if execute:
-                                self._setsizes(cursor2)
-                            method = getattr(cursor2, name)
-                            result = method(*args, **kwargs)
-                            if execute:
-                                self._clearsizes()
-                        except Exception:  # noqa: S110
-                            pass
-                        else:
-                            self.close()
-                            self._cursor = cursor2
-                            con._usage += 1
-                            return result
-                        with suppress(Exception):
-                            cursor2.close()
-                try:  # try to reopen the connection
-                    con2 = con._create()
-                except Exception:  # noqa: S110
-                    pass
-                else:
-                    try:
-                        cursor2 = con2.cursor(
-                            *self._args, **self._kwargs)  # open new cursor
-                    except Exception:  # noqa: S110
-                        pass
-                    else:
-                        if transaction:
-                            self.close()
-                            con._close()
-                            con._store(con2)
-                            self._cursor = cursor2
-                            raise error  # raise the original error again
-                        error2 = None
-                        try:  # try one more time to execute
-                            if execute:
-                                self._setsizes(cursor2)
-                            method2 = getattr(cursor2, name)
-                            # if the following call hangs,
-                            # you may have forgotten to call begin()
-                            result = method2(*args, **kwargs)
-                            if execute:
-                                self._clearsizes()
-                        except error.__class__:  # same execution error
-                            use2 = False
-                            error2 = error
-                        except Exception as error:  # other execution errors
-                            use2 = True
-                            error2 = error
-                        else:
-                            use2 = True
-                        if use2:
-                            self.close()
-                            con._close()
-                            con._store(con2)
-                            self._cursor = cursor2
-                            con._usage += 1
-                            if error2:
-                                raise error2  # raise the other error
-                            return result
-                        with suppress(Exception):
-                            cursor2.close()
-                    with suppress(Exception):
-                        con2.close()
-                if transaction:
-                    self._transaction = False
-                raise error  # re-raise the original error again
-            else:
-                con._usage += 1
-                return result
-        return tough_method
+        pass
 
     def __getattr__(self, name):
         """Inherit methods and attributes of underlying cursor."""

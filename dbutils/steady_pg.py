@@ -150,9 +150,7 @@ class SteadyPgConnection:
 
     def _setsession(self):
         """Execute the SQL commands for session preparation."""
-        if self._setsession_sql:
-            for sql in self._setsession_sql:
-                self._con.query(sql)
+        pass
 
     def _close(self):
         """Close the tough connection.
@@ -160,11 +158,7 @@ class SteadyPgConnection:
         You can always close a tough connection with this method,
         and it will not complain if you close it more than once.
         """
-        if not self._closed:
-            with suppress(Exception):
-                self._con.close()
-            self._transaction = False
-            self._closed = True
+        pass
 
     def close(self):
         """Close the tough connection.
@@ -176,28 +170,14 @@ class SteadyPgConnection:
         the closeable parameter to something false.  In this case,
         closing tough connections will be silently ignored.
         """
-        if self._closeable:
-            self._close()
-        elif self._transaction:
-            self.reset()
+        pass
 
     def reopen(self):
         """Reopen the tough connection.
 
         It will not complain if the connection cannot be reopened.
         """
-        try:
-            self._con.reopen()
-        except Exception:
-            if self._transaction:
-                self._transaction = False
-                with suppress(Exception):
-                    self._con.query('rollback')
-        else:
-            self._transaction = False
-            self._closed = False
-            self._setsession()
-            self._usage = 0
+        pass
 
     def reset(self):
         """Reset the tough connection.
@@ -205,58 +185,23 @@ class SteadyPgConnection:
         If a reset is not possible, tries to reopen the connection.
         It will not complain if the connection is already closed.
         """
-        try:
-            self._con.reset()
-            self._transaction = False
-            self._setsession()
-            self._usage = 0
-        except Exception:
-            try:
-                self.reopen()
-            except Exception:
-                with suppress(Exception):
-                    self.rollback()
+        pass
 
     def begin(self, sql=None):
         """Begin a transaction."""
-        self._transaction = True
-        try:
-            begin = self._con.begin
-        except AttributeError:
-            return self._con.query(sql or 'begin')
-        else:
-            # use existing method if available
-            return begin(sql=sql) if sql else begin()
+        pass
 
     def end(self, sql=None):
         """Commit the current transaction."""
-        self._transaction = False
-        try:
-            end = self._con.end
-        except AttributeError:
-            return self._con.query(sql or 'end')
-        else:
-            return end(sql=sql) if sql else end()
+        pass
 
     def commit(self, sql=None):
         """Commit the current transaction."""
-        self._transaction = False
-        try:
-            commit = self._con.commit
-        except AttributeError:
-            return self._con.query(sql or 'commit')
-        else:
-            return commit(sql=sql) if sql else commit()
+        pass
 
     def rollback(self, sql=None):
         """Rollback the current transaction."""
-        self._transaction = False
-        try:
-            rollback = self._con.rollback
-        except AttributeError:
-            return self._con.query(sql or 'rollback')
-        else:
-            return rollback(sql=sql) if sql else rollback()
+        pass
 
     def _get_tough_method(self, method):
         """Return a "tough" version of a connection class method.
@@ -265,30 +210,7 @@ class SteadyPgConnection:
         and automatically and transparently tries to reset the connection
         if this is the case (for instance, the database has been restarted).
         """
-        def tough_method(*args, **kwargs):
-            transaction = self._transaction
-            if not transaction:
-                try:
-                    # check whether connection status is bad
-                    # or the connection has been used too often
-                    if not self._con.db.status or (
-                            self._maxusage and self._usage >= self._maxusage):
-                        raise AttributeError
-                except Exception:
-                    self.reset()  # then reset the connection
-            try:
-                result = method(*args, **kwargs)  # try connection method
-            except Exception:  # error in query
-                if transaction:  # inside a transaction
-                    self._transaction = False
-                    raise  # propagate the error
-                if self._con.db.status:  # if it was not a connection problem
-                    raise  # then propagate the error
-                self.reset()  # reset the connection
-                result = method(*args, **kwargs)  # and try one more time
-            self._usage += 1
-            return result
-        return tough_method
+        pass
 
     def __getattr__(self, name):
         """Inherit the members of the standard connection class.

@@ -198,10 +198,7 @@ class PersistentDB:
 
     def steady_connection(self):
         """Get a steady, non-persistent DB-API 2 connection."""
-        return connect(
-            self._creator, self._maxusage, self._setsession,
-            self._failures, self._ping, self._closeable,
-            *self._args, **self._kwargs)
+        pass
 
     def connection(self, shareable=False):  # noqa: ARG002
         """Get a steady, persistent DB-API 2 connection.
@@ -210,17 +207,8 @@ class PersistentDB:
         PooledDB connection method.  In reality, persistent connections
         are of course never shared with other threads.
         """
-        try:
-            con = self.thread.connection
-        except AttributeError as error:
-            con = self.steady_connection()
-            if not con.threadsafety():
-                raise NotSupportedError(
-                    "Database module is not thread-safe.") from error
-            self.thread.connection = con
-        con._ping_check()
-        return con
+        pass
 
     def dedicated_connection(self):
         """Alias for connection(shareable=False)."""
-        return self.connection()
+        pass

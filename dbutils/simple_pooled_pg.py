@@ -88,11 +88,7 @@ class PooledPgConnection:
 
     def close(self):
         """Close the pooled connection."""
-        # Instead of actually closing the connection,
-        # return it to the pool so that it can be reused.
-        if self._con is not None:
-            self._pool.cache(self._con)
-            self._con = None
+        pass
 
     def __getattr__(self, name):
         """Get the attribute with the given name."""
@@ -132,8 +128,8 @@ class PooledPg:
 
     def cache(self, con):
         """Add or return a connection to the pool."""
-        self._queue.put(con)
+        pass
 
     def connection(self):
         """Get a connection from the pool."""
-        return PooledPgConnection(self, self._queue.get())
+        pass

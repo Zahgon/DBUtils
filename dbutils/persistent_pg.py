@@ -152,15 +152,8 @@ class PersistentPg:
 
     def steady_connection(self):
         """Get a steady, non-persistent PyGreSQL connection."""
-        return SteadyPgConnection(
-            self._maxusage, self._setsession, self._closeable,
-            *self._args, **self._kwargs)
+        pass
 
     def connection(self):
         """Get a steady, persistent PyGreSQL connection."""
-        try:
-            con = self.thread.connection
-        except AttributeError:
-            con = self.steady_connection()
-            self.thread.connection = con
-        return con
+        pass

@@ -211,44 +211,19 @@ class PooledPg:
 
     def steady_connection(self):
         """Get a steady, unpooled PostgreSQL connection."""
-        return SteadyPgConnection(self._maxusage, self._setsession, True,
-                                  *self._args, **self._kwargs)
+        pass
 
     def connection(self):
         """Get a steady, cached PostgreSQL connection from the pool."""
-        if self._connections and not self._connections.acquire(self._blocking):
-            raise TooManyConnectionsError
-        try:
-            con = self._cache.get_nowait()
-        except Empty:
-            con = self.steady_connection()
-        return PooledPgConnection(self, con)
+        pass
 
     def cache(self, con):
         """Put a connection back into the pool cache."""
-        try:
-            if self._reset == RESET_COMPLETELY:
-                con.reset()  # reset the connection completely
-            elif self._reset == RESET_ALWAYS_ROLLBACK or con._transaction:
-                with suppress(Exception):
-                    con.rollback()  # rollback a possible transaction
-            self._cache.put_nowait(con)  # and then put it back into the cache
-        except Full:
-            con.close()
-        if self._connections:
-            self._connections.release()
+        pass
 
     def close(self):
         """Close all connections in the pool."""
-        while 1:
-            try:
-                con = self._cache.get_nowait()
-                with suppress(Exception):
-                    con.close()
-                if self._connections:
-                    self._connections.release()
-            except Empty:
-                break
+        pass
 
     def __del__(self):
         """Delete the pool."""
@@ -275,21 +250,11 @@ class PooledPgConnection:
 
     def close(self):
         """Close the pooled connection."""
-        # Instead of actually closing the connection,
-        # return it to the pool so that it can be reused.
-        if self._con:
-            self._pool.cache(self._con)
-            self._con = None
+        pass
 
     def reopen(self):
         """Reopen the pooled connection."""
-        # If the connection is already back in the pool,
-        # get another connection from the pool,
-        # otherwise reopen the underlying connection.
-        if self._con:
-            self._con.reopen()
-        else:
-            self._con = self._pool.connection()
+        pass
 
     def __getattr__(self, name):
         """Proxy all members of the class."""

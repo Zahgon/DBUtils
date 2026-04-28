@@ -289,9 +289,7 @@ class PooledDB:
 
     def steady_connection(self):
         """Get a steady, unpooled DB-API 2 connection."""
-        return connect(
-            self._creator, self._maxusage, self._setsession,
-            self._failures, self._ping, True, *self._args, **self._kwargs)
+        pass
 
     def connection(self, shareable=True):
         """Get a steady, cached DB-API 2 connection from the pool.
@@ -299,94 +297,23 @@ class PooledDB:
         If shareable is set and the underlying DB-API 2 allows it,
         then the connection may be shared with other threads.
         """
-        if shareable and self._maxshared:
-            with self._lock:
-                while (not self._shared_cache and self._maxconnections
-                        and self._connections >= self._maxconnections):
-                    self._wait_lock()
-                if len(self._shared_cache) < self._maxshared:
-                    # shared cache is not full, get a dedicated connection
-                    try:  # first try to get it from the idle cache
-                        con = self._idle_cache.pop(0)
-                    except IndexError:  # else get a fresh connection
-                        con = self.steady_connection()
-                    else:
-                        con._ping_check()  # check this connection
-                    con = SharedDBConnection(con)
-                    self._connections += 1
-                else:  # shared cache full or no more connections allowed
-                    self._shared_cache.sort()  # least shared connection first
-                    con = self._shared_cache.pop(0)  # get it
-                    while con.con._transaction:
-                        # do not share connections which are in a transaction
-                        self._shared_cache.insert(0, con)
-                        self._wait_lock()
-                        self._shared_cache.sort()
-                        con = self._shared_cache.pop(0)
-                    con.con._ping_check()  # check the underlying connection
-                    con.share()  # increase share of this connection
-                # put the connection (back) into the shared cache
-                self._shared_cache.append(con)
-                self._lock.notify()
-            con = PooledSharedDBConnection(self, con)
-        else:  # try to get a dedicated connection
-            with self._lock:
-                while (self._maxconnections
-                        and self._connections >= self._maxconnections):
-                    self._wait_lock()
-                # connection limit not reached, get a dedicated connection
-                try:  # first try to get it from the idle cache
-                    con = self._idle_cache.pop(0)
-                except IndexError:  # else get a fresh connection
-                    con = self.steady_connection()
-                else:
-                    con._ping_check()  # check connection
-                con = PooledDedicatedDBConnection(self, con)
-                self._connections += 1
-        return con
+        pass
 
     def dedicated_connection(self):
         """Alias for connection(shareable=False)."""
-        return self.connection(False)
+        pass
 
     def unshare(self, con):
         """Decrease the share of a connection in the shared cache."""
-        with self._lock:
-            con.unshare()
-            shared = con.shared
-            if not shared:  # connection is idle
-                # try to remove it from shared cache
-                with suppress(ValueError):  # if pool has already been closed
-                    self._shared_cache.remove(con)
-        if not shared:  # connection has become idle,
-            self.cache(con.con)  # so add it to the idle cache
+        pass
 
     def cache(self, con):
         """Put a dedicated connection back into the idle cache."""
-        with self._lock:
-            if not self._maxcached or len(self._idle_cache) < self._maxcached:
-                con._reset(force=self._reset)  # rollback possible transaction
-                # the idle cache is not full, so put it there
-                self._idle_cache.append(con)  # append it to the idle cache
-            else:  # if the idle cache is already full,
-                con.close()  # then close the connection
-            self._connections -= 1
-            self._lock.notify()
+        pass
 
     def close(self):
         """Close all connections in the pool."""
-        with self._lock:
-            while self._idle_cache:  # close all idle connections
-                con = self._idle_cache.pop(0)
-                with suppress(Exception):
-                    con.close()
-            if self._maxshared:  # close all shared connections
-                while self._shared_cache:
-                    con = self._shared_cache.pop(0).con
-                    with suppress(Exception):
-                        con.close()
-                    self._connections -= 1
-            self._lock.notify_all()
+        pass
 
     def __del__(self):
         """Delete the pool."""
@@ -398,9 +325,7 @@ class PooledDB:
 
     def _wait_lock(self):
         """Wait until notified or report an error."""
-        if not self._blocking:
-            raise TooManyConnectionsError
-        self._lock.wait()
+        pass
 
 
 # Auxiliary classes for pooled connections
@@ -424,11 +349,7 @@ class PooledDedicatedDBConnection:
 
     def close(self):
         """Close the pooled dedicated connection."""
-        # Instead of actually closing the connection,
-        # return it to the pool for future reuse.
-        if self._con:
-            self._pool.cache(self._con)
-            self._con = None
+        pass
 
     def __getattr__(self, name):
         """Proxy all members of the class."""
@@ -482,11 +403,11 @@ class SharedDBConnection:
 
     def share(self):
         """Increase the share of this connection."""
-        self.shared += 1
+        pass
 
     def unshare(self):
         """Decrease the share of this connection."""
-        self.shared -= 1
+        pass
 
 
 class PooledSharedDBConnection:
@@ -510,11 +431,7 @@ class PooledSharedDBConnection:
 
     def close(self):
         """Close the pooled shared connection."""
-        # Instead of actually closing the connection,
-        # unshare it and/or return it to the pool.
-        if self._con:
-            self._pool.unshare(self._shared_con)
-            self._shared_con = self._con = None
+        pass
 
     def __getattr__(self, name):
         """Proxy all members of the class."""

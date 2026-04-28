@@ -101,11 +101,7 @@ class PooledDBConnection:
 
     def close(self):
         """Close the pooled connection."""
-        # Instead of actually closing the connection,
-        # return it to the pool so that it can be reused.
-        if self._con is not None:
-            self._pool.returnConnection(self._con)
-            self._con = None
+        pass
 
     def __getattr__(self, name):
         """Get the attribute with the given name."""
@@ -177,11 +173,11 @@ class PooledDB:
 
     def _unthreadsafe_get_connection(self):
         """Get a connection from the pool."""
-        return PooledDBConnection(self, self._queue.get())
+        pass
 
     def _unthreadsafe_add_connection(self, con):
         """Add a connection to the pool."""
-        self._queue.put(con)
+        pass
 
     def _unthreadsafe_return_connection(self, con):
         """Return a connection to the pool.
@@ -191,7 +187,7 @@ class PooledDB:
         This is done automatically when the connection is closed
         and should never be called explicitly outside of this module.
         """
-        self._unthreadsafe_add_connection(con)
+        pass
 
     # The following functions are used with DB-API 2 modules
     # that are threadsafe at the connection level, like psycopg.
@@ -200,18 +196,11 @@ class PooledDB:
 
     def _threadsafe_get_connection(self):
         """Get a connection from the pool."""
-        with self._lock:
-            next_con = self._nextConnection
-            con = PooledDBConnection(self, self._connections[next_con])
-            next_con += 1
-            if next_con >= len(self._connections):
-                next_con = 0
-            self._nextConnection = next_con
-            return con
+        pass
 
     def _threadsafe_add_connection(self, con):
         """Add a connection to the pool."""
-        self._connections.append(con)
+        pass
 
     def _threadsafe_return_connection(self, con):
         """Return a connection to the pool.
